@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>个人插件聚合中心 · Loon / Shadowrocket 多端转换</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-2: #f0f3f6;
+      --text: #1f2328;
+      --muted: #656d76;
+      --border: #d8dee4;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: rgba(37, 99, 235, 0.10);
+      --green: #16a34a;
+      --green-soft: rgba(22, 163, 74, 0.12);
+      --blue-soft: rgba(14, 165, 233, 0.12);
+      --blue: #0284c7;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --radius: 12px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117;
+        --surface: #161b22;
+        --surface-2: #21262d;
+        --text: #e6edf3;
+        --muted: #8b949e;
+        --border: #30363d;
+        --primary: #3b82f6;
+        --primary-hover: #60a5fa;
+        --primary-soft: rgba(59, 130, 246, 0.18);
+        --green: #4ade80;
+        --green-soft: rgba(74, 222, 128, 0.14);
+        --blue: #38bdf8;
+        --blue-soft: rgba(56, 189, 248, 0.14);
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 16px 56px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .header-links {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-size: 13px;
+    }
+    .btn-ghost {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      text-decoration: none;
+      cursor: pointer;
+      font-size: 13px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .btn-ghost:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* Sticky control panel */
+    .controls {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg);
+      padding: 10px 0 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .client-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .bar-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .pill:hover {
+      border-color: var(--primary);
+    }
+    .pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .pill .cnt {
+      opacity: 0.75;
+      font-size: 11px;
+      margin-left: 4px;
+    }
+
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .search-input {
+      flex: 1 1 240px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    .select-box {
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      cursor: pointer;
+    }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      padding: 6px 8px;
+    }
+
+    .source-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .source-row::-webkit-scrollbar { display: none; }
+    .source-row .pill {
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+
+    /* Script-Hub settings drawer */
+    .sh-settings {
+      display: none;
+      margin-top: 10px;
+      padding: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 13px;
+    }
+    .sh-settings.open { display: block; }
+    .sh-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 6px;
+    }
+    .sh-input {
+      flex: 1 1 220px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .status-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    /* Cards grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.15s;
+    }
+    .card:hover {
+      border-color: var(--primary);
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 650;
+      word-break: break-word;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-native {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+    .badge-convert {
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+    .meta-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .tag {
+      background: var(--surface-2);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .card-desc {
+      font-size: 13px;
+      color: var(--muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 20px;
+    }
+    .url-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--surface-2);
+      padding: 6px 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .url-box:hover {
+      color: var(--text);
+    }
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+    .btn {
+      flex: 1;
+      text-align: center;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      text-decoration: none;
+      transition: all 0.15s;
+    }
+    .btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+      color: #fff;
+    }
+    .btn-sm {
+      flex: 0 0 auto;
+      padding: 7px 10px;
+    }
+
+    .load-more-wrap {
+      text-align: center;
+      margin-top: 22px;
+    }
+    .empty {
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #111827;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s;
+      z-index: 99;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-wrap">
+        <h1>个人插件聚合中心</h1>
+        <div class="subtitle" id="metaSubtitle">正在加载插件目录...</div>
+      </div>
+      <div class="header-links">
+        <button class="btn-ghost" id="toggleShBtn" type="button">⚙ Script-Hub 设置</button>
+        <a class="btn-ghost" href="https://github.com/hyty59/loon-plugins" target="_blank" rel="noopener">GitHub 仓库</a>
+      </div>
+    </header>
+
+    <section class="controls">
+      <div class="client-bar" id="clientBar">
+        <span class="bar-label">目标客户端：</span>
+      </div>
+
+      <div class="search-row">
+        <input id="searchInput" class="search-input" type="search" placeholder="搜索插件名称、App、简介（如 看东方、微博、12306、B站、微信）..." autocomplete="off" />
+        <select id="categorySelect" class="select-box">
+          <option value="ALL">全部分类</option>
+        </select>
+        <label class="check-label">
+          <input type="checkbox" id="nativeOnlyCheck" />
+          仅看原生免转换
+        </label>
+      </div>
+
+      <div class="source-row" id="sourceBar"></div>
+
+      <div class="sh-settings" id="shSettings">
+        <div style="font-weight:600;">Script-Hub 转换地址设置（当插件无当前客户端原生文件时自动使用）</div>
+        <div class="sh-grid">
+          <input id="shBaseInput" class="sh-input" type="text" placeholder="http://script.hub" />
+          <button class="btn-ghost" type="button" data-sh-preset="http://script.hub">http://script.hub（推荐本地）</button>
+          <button class="btn-ghost" type="button" data-sh-preset="https://script.hub">https://script.hub</button>
+          <label class="check-label" style="padding:0;">
+            <input type="checkbox" id="shJqCheck" /> jqEnabled
+          </label>
+          <label class="check-label" style="padding:0;">
+            <input type="checkbox" id="shDelCheck" /> del=true
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <div class="status-line">
+      <div id="resultCount">加载中...</div>
+      <div id="clientTip"></div>
+    </div>
+
+    <main class="grid" id="cardGrid"></main>
+    <div class="load-more-wrap" id="loadMoreWrap" style="display:none;">
+      <button class="btn-ghost" id="loadMoreBtn" type="button">加载更多</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">已复制到剪贴板</div>
+
+  <script>
+    const CLIENTS = [
+      { id: "loon", label: "Loon", target: "loon-plugin", ext: "plugin", scheme: u => `loon://import?plugin=${encodeURIComponent(u)}`, tip: "有原生插件直接导入，单端规则自动通过 Script-Hub 转为 .plugin" },
+      { id: "shadowrocket", label: "Shadowrocket", target: "shadowrocket-module", ext: "sgmodule", scheme: u => `shadowrocket://install?module=${encodeURIComponent(u)}`, tip: "支持 .srmodule / .sgmodule 原生模块，单端规则自动通过 Script-Hub 转换" },
+      { id: "surge", label: "Surge", target: "surge-module", ext: "sgmodule", scheme: u => `surge:///install-module?url=${encodeURIComponent(u)}`, tip: "有原生模块直接导入，单端规则自动转为 Surge .sgmodule" },
+      { id: "qx", label: "Quantumult X", target: "qx-rewrite", ext: "snippet", scheme: null, tip: "复制链接后在 Quantumult X → 重写 → 引用 中粘贴" },
+      { id: "stash", label: "Stash", target: "stash-stoverride", ext: "stoverride", scheme: u => `stash://install-override?url=${encodeURIComponent(u)}`, tip: "自动转换为 Stash 覆写 (.stoverride) 并支持一键导入" },
+      { id: "egern", label: "Egern", target: "egern-module", ext: "yaml", scheme: null, tip: "自动转换为 Egern 模块 (.yaml)，复制链接后在 Egern 导入" },
+    ];
+
+    const state = {
+      catalog: null,
+      client: localStorage.getItem("lp_client") || "loon",
+      source: "ALL",
+      category: "ALL",
+      query: "",
+      nativeOnly: false,
+      shBase: localStorage.getItem("lp_sh_base") || "http://script.hub",
+      shJq: localStorage.getItem("lp_sh_jq") !== "false",
+      shDel: localStorage.getItem("lp_sh_del") !== "false",
+      pageSize: 48,
+      shown: 48,
+      filtered: [],
+    };
+
+    const $ = id => document.getElementById(id);
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    function getClientObj() {
+      return CLIENTS.find(c => c.id === state.client) || CLIENTS[0];
+    }
+
+    function buildLink(item) {
+      const clientObj = getClientObj();
+      if (item.native && item.native[clientObj.id]) {
+        return { url: item.native[clientObj.id], isNative: true };
+      }
+      const base = (state.shBase || "http://script.hub").replace(/\/+$/, "");
+      const srcType = (item.primary && item.primary.type) || "qx-rewrite";
+      const srcUrl = (item.primary && item.primary.url) || Object.values(item.native || {})[0] || "";
+      const fname = encodeURIComponent(((item.primary && item.primary.filename) || item.id).replace(/[^a-zA-Z0-9._\-\u4e00-\u9fff]/g, "_"));
+      const params = [`type=${encodeURIComponent(srcType)}`, `target=${encodeURIComponent(clientObj.target)}`];
+      if (state.shDel) params.push("del=true");
+      if (state.shJq) params.push("jqEnabled=true");
+      const url = `${base}/file/_start_/${srcUrl}/_end_/${fname}.${clientObj.ext}?${params.join("&")}`;
+      return { url, isNative: false };
+    }
+
+    function renderClientBar() {
+      const bar = $("clientBar");
+      bar.innerHTML = `<span class="bar-label">目标客户端：</span>` + CLIENTS.map(c =>
+        `<button type="button" class="pill ${c.id === state.client ? "active" : ""}" data-client="${c.id}">${c.label}</button>`
+      ).join("");
+      bar.querySelectorAll("button[data-client]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.client = btn.dataset.client;
+          localStorage.setItem("lp_client", state.client);
+          state.shown = state.pageSize;
+          renderClientBar();
+          applyFilter();
+        });
+      });
+      $("clientTip").textContent = getClientObj().tip;
+    }
+
+    function renderSourceBar() {
+      const sources = state.catalog.sources || {};
+      const entries = [["ALL", state.catalog.total], ...Object.entries(sources)];
+      const bar = $("sourceBar");
+      bar.innerHTML = entries.map(([k, v]) => {
+        const label = k === "ALL" ? "全部来源" : k;
+        return `<button type="button" class="pill ${state.source === k ? "active" : ""}" data-source="${escapeHtml(k)}">${escapeHtml(label)}<span class="cnt">${v}</span></button>`;
+      }).join("");
+      bar.querySelectorAll("button[data-source]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.source = btn.dataset.source;
+          state.shown = state.pageSize;
+          renderSourceBar();
+          applyFilter();
+        });
+      });
+    }
+
+    function populateCategories() {
+      const cats = new Set();
+      (state.catalog.items || []).forEach(it => { if (it.category) cats.add(it.category); });
+      const sel = $("categorySelect");
+      sel.innerHTML = `<option value="ALL">全部分类</option>` + Array.from(cats).sort().map(c =>
+        `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`
+      ).join("");
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function applyFilter() {
+      if (!state.catalog) return;
+      const q = state.query.trim().toLowerCase();
+      const clientId = state.client;
+      state.filtered = state.catalog.items.filter(it => {
+        if (state.source !== "ALL" && it.source !== state.source) return false;
+        if (state.category !== "ALL" && it.category !== state.category) return false;
+        if (state.nativeOnly && !(it.native && it.native[clientId])) return false;
+        if (q) {
+          const hay = `${it.name} ${it.desc} ${it.source} ${it.category} ${it.primary ? it.primary.filename : ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      renderCards();
+    }
+
+    function renderCards() {
+      const grid = $("cardGrid");
+      const total = state.filtered.length;
+      const clientObj = getClientObj();
+      const nativeCnt = state.filtered.filter(it => it.native && it.native[clientObj.id]).length;
+      $("resultCount").textContent = `共匹配 ${total} 个插件（当前 ${clientObj.label} 原生 ${nativeCnt} 个，其余自动转换）`;
+
+      if (total === 0) {
+        grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">没有找到匹配的插件，试试更换关键词或取消“仅看原生免转换”。</div>`;
+        $("loadMoreWrap").style.display = "none";
+        return;
+      }
+
+      const slice = state.filtered.slice(0, state.shown);
+      grid.innerHTML = slice.map(it => {
+        const { url, isNative } = buildLink(it);
+        const srcUrl = (it.primary && it.primary.url) || url;
+        const badge = isNative
+          ? `<span class="badge badge-native">原生直链</span>`
+          : `<span class="badge badge-convert">Script-Hub 转换</span>`;
+        const importHref = clientObj.scheme ? clientObj.scheme(url) : null;
+        const importBtn = importHref
+          ? `<a class="btn btn-primary" href="${escapeHtml(importHref)}">导入 ${escapeHtml(clientObj.label)}</a>`
+          : `<button type="button" class="btn btn-primary" data-copy="${escapeHtml(url)}">复制 ${escapeHtml(clientObj.label)} 链接</button>`;
+        const copyBtn = importHref
+          ? `<button type="button" class="btn" data-copy="${escapeHtml(url)}">复制链接</button>`
+          : "";
+        return `
+          <article class="card">
+            <div class="card-top">
+              <div class="card-title">${escapeHtml(it.name)}</div>
+              ${badge}
+            </div>
+            <div class="meta-tags">
+              <span class="tag">${escapeHtml(it.source)}</span>
+              <span class="tag">${escapeHtml(it.category || "实用增强")}</span>
+            </div>
+            <div class="card-desc" title="${escapeHtml(it.desc)}">${escapeHtml(it.desc)}</div>
+            <div class="url-box" data-copy="${escapeHtml(url)}" title="点击复制完整链接">${escapeHtml(url)}</div>
+            <div class="card-actions">
+              ${importBtn}
+              ${copyBtn}
+              <a class="btn btn-sm" href="${escapeHtml(srcUrl)}" target="_blank" rel="noopener" title="查看源文件">源码</a>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      grid.querySelectorAll("[data-copy]").forEach(el => {
+        el.addEventListener("click", async () => {
+          const text = el.getAttribute("data-copy");
+          try {
+            await navigator.clipboard.writeText(text);
+            showToast(`已复制 ${clientObj.label} 链接`);
+          } catch {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+            showToast(`已复制 ${clientObj.label} 链接`);
+          }
+        });
+      });
+
+      const moreWrap = $("loadMoreWrap");
+      if (state.shown < total) {
+        moreWrap.style.display = "block";
+        $("loadMoreBtn").textContent = `加载更多（剩余 ${total - state.shown} 个）`;
+      } else {
+        moreWrap.style.display = "none";
+      }
+    }
+
+    function initSettings() {
+      $("shBaseInput").value = state.shBase;
+      $("shJqCheck").checked = state.shJq;
+      $("shDelCheck").checked = state.shDel;
+
+      $("toggleShBtn").addEventListener("click", () => {
+        $("shSettings").classList.toggle("open");
+      });
+      $("shBaseInput").addEventListener("input", e => {
+        state.shBase = e.target.value.trim() || "http://script.hub";
+        localStorage.setItem("lp_sh_base", state.shBase);
+        renderCards();
+      });
+      document.querySelectorAll("[data-sh-preset]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.shBase = btn.dataset.shPreset;
+          $("shBaseInput").value = state.shBase;
+          localStorage.setItem("lp_sh_base", state.shBase);
+          renderCards();
+          showToast(`已切换转换源：${state.shBase}`);
+        });
+      });
+      $("shJqCheck").addEventListener("change", e => {
+        state.shJq = e.target.checked;
+        localStorage.setItem("lp_sh_jq", String(state.shJq));
+        renderCards();
+      });
+      $("shDelCheck").addEventListener("change", e => {
+        state.shDel = e.target.checked;
+        localStorage.setItem("lp_sh_del", String(state.shDel));
+        renderCards();
+      });
+    }
+
+    async function boot() {
+      renderClientBar();
+      initSettings();
+
+      let debounceTimer = null;
+      $("searchInput").addEventListener("input", e => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+          state.query = e.target.value;
+          state.shown = state.pageSize;
+          applyFilter();
+        }, 120);
+      });
+      $("categorySelect").addEventListener("change", e => {
+        state.category = e.target.value;
+        state.shown = state.pageSize;
+        applyFilter();
+      });
+      $("nativeOnlyCheck").addEventListener("change", e => {
+        state.nativeOnly = e.target.checked;
+        state.shown = state.pageSize;
+        applyFilter();
+      });
+      $("loadMoreBtn").addEventListener("click", () => {
+        state.shown += state.pageSize;
+        renderCards();
+      });
+
+      try {
+        const resp = await fetch("./catalog.json?t=" + Date.now());
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        state.catalog = await resp.json();
+        $("metaSubtitle").textContent = `已收录 ${state.catalog.total} 个插件（已过滤 18+）· 最近更新 ${state.catalog.updatedAt}`;
+        populateCategories();
+        renderSourceBar();
+        applyFilter();
+      } catch (err) {
+        $("metaSubtitle").textContent = "加载失败";
+        $("cardGrid").innerHTML = `<div class="empty" style="grid-column:1/-1;">无法加载 catalog.json：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    boot();
+  </script>
+</body>
+</html>

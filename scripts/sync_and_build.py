@@ -47,7 +47,7 @@ NSFW_TOKEN_RE = re.compile(
 )
 
 NSFW_CN_RE = re.compile(
-    r'18\+|成人|色情|情色|无码|女优|黄片|里番|禁漫|绅士漫|本子|约炮|裸聊|福利姬|福利视频|'
+    r'18\+|🔞|成人|色情|情色|无码|女优|黄片|里番|禁漫|绅士漫|本子|约炮|裸聊|福利姬|福利视频|'
     r'撸管|性爱|草榴|色花堂|抖阴|糖心|杏吧|星空传媒|蜜桃传媒|天美传媒|果冻传媒|精东影业|'
     r'海角|麻豆|妻社|洛丽塔|淫荡猫|加藤视频|香蕉视频|含羞草|暗网|面具公社|瑟瑟|套路sm|'
     r'汤头条|小蓝视频|黄豆短剧|黄果短剧|幻宇星球|字母圈|吃瓜|涩图|涩漫|羞羞|污漫|韩漫18',
@@ -258,7 +258,7 @@ def sync_chxm1023(cache_dir: str = ""):
 
 
 def parse_local_meta(filepath: str) -> tuple:
-    name, desc, cat = "", "", ""
+    name, desc, cat, icon = "", "", "", ""
     try:
         with open(filepath, "r", encoding="utf-8", errors="ignore") as f:
             for line in f.read().splitlines()[:25]:
@@ -269,9 +269,223 @@ def parse_local_meta(filepath: str) -> tuple:
                     desc = s.split("=", 1)[1].strip()
                 elif s.startswith("#!category="):
                     cat = s.split("=", 1)[1].strip()
+                elif s.startswith("#!icon="):
+                    u = s.split("=", 1)[1].strip()
+                    if u.startswith("http") and "ios151/-" not in u.lower():
+                        icon = u
     except Exception:
         pass
-    return name, desc, cat
+    return name, desc, cat, icon
+
+
+# Curated aliases: Chinese / pinyin / abbreviations -> canonical icon lookup keys
+ICON_ALIASES = {
+    "kandonfang": "bestv", "看东方": "bestv", "百视tv": "bestv", "kdf": "bestv",
+    "qqmusic": "qqmusic", "qq音乐": "qqmusic", "q音乐": "qqmusic",
+    "kugou": "kugou", "酷狗": "kugou", "kugoumusic": "kugou",
+    "kuwo": "kuwo", "kuwotask": "kuwo", "酷我": "kuwo",
+    "netease": "neteasemusic", "neteasemusic": "neteasemusic", "网易云": "neteasemusic", "wyy": "neteasemusic",
+    "ximalaya": "ximalaya", "xmly": "ximalaya", "himalaya": "ximalaya", "喜马拉雅": "ximalaya",
+    "12306": "12306", "12123": "12123",
+    "amap": "amap", "autonavi": "amap", "高德": "amap", "gaode": "amap",
+    "weibo": "weibo", "weibolite": "weibo", "微博": "weibo", "wb": "weibo",
+    "bilibili": "bilibili", "bilibilicomics": "bilibili", "blbl": "bilibili", "blblhd": "bilibili", "b站": "bilibili",
+    "wechat": "wechat", "wechatminiads": "wechat", "applet": "wechat", "微信": "wechat", "wx": "wechat",
+    "alipay": "alipay", "支付宝": "alipay", "zfb": "alipay",
+    "zhihu": "zhihu", "知乎": "zhihu",
+    "douban": "douban", "豆瓣": "douban",
+    "xiaohongshu": "xiaohongshu", "xhs": "xiaohongshu", "小红书": "xiaohongshu", "redbook": "xiaohongshu",
+    "douyin": "douyin", "抖音": "douyin", "tiktok": "tiktok",
+    "meituan": "meituan", "美团": "meituan",
+    "taobao": "taobao", "淘宝": "taobao",
+    "jd": "jd", "jingdong": "jd", "京东": "jd",
+    "pdd": "pinduoduo", "pinduoduo": "pinduoduo", "拼多多": "pinduoduo",
+    "baidu": "baidu", "baidudisk": "baidunetdisk", "baidunetdisk": "baidunetdisk", "百度": "baidu", "百度网盘": "baidunetdisk",
+    "iqiyi": "iqiyi", "爱奇艺": "iqiyi",
+    "youku": "youku", "优酷": "youku",
+    "mgtv": "mgtv", "芒果": "mgtv",
+    "mgsp": "miguvideo", "migu": "miguvideo", "咪咕": "miguvideo",
+    "rrsp": "rrsp", "人人视频": "rrsp",
+    "cadreader": "cad", "cad": "cad", "cad快速看图": "cad",
+    "ithome": "ithome", "it之家": "ithome",
+    "cainiao": "cainiao", "菜鸟": "cainiao",
+    "ctrip": "ctrip", "携程": "ctrip",
+    "didi": "didi", "滴滴": "didi",
+    "eleme": "eleme", "饿了么": "eleme",
+    "wps": "wps", "camscanner": "camscanner", "扫描全能王": "camscanner",
+    "caiyun": "caiyunweather", "caiyuntianqi": "caiyunweather", "彩云": "caiyunweather",
+    "speedtest": "speedtest",
+    "telegram": "telegram", "tgredirect": "telegram", "tg": "telegram",
+    "youtube": "youtube", "spotify": "spotify", "netflix": "netflix",
+    "twitter": "twitter", "reddit": "reddit", "reddittranslation": "reddit",
+    "emby": "emby", "embyplugin": "emby", "embycrack": "emby",
+    "testflight": "testflight", "autojointf": "testflight", "forceinstalltf": "testflight",
+    "revenuecat": "revenuecat", "reven": "revenuecat",
+    "adguard": "adguard", "google": "google", "endlessgoogle": "google",
+    "httpdns": "httpdns", "blockhttpdns": "httpdns",
+    "kuaidui": "kuaidui", "kd": "kuaidui", "快对": "kuaidui",
+    "kanlixiang": "kanlixiang", "klx": "kanlixiang", "看理想": "kanlixiang",
+    "lanjiyin": "lanjiyin", "蓝基因": "lanjiyin",
+    "lovekey": "lovekey", "appraven": "appraven", "appravetask": "appraven",
+    "carrot": "carrot", "familymart": "familymart", "全家": "familymart",
+    "115": "115", "aliyun": "aliyundrive", "aliyundrive": "aliyundrive", "阿里云": "aliyundrive",
+    "quark": "quark", "夸克": "quark", "uc": "uc",
+    "qidian": "qidian", "起点": "qidian", "fanqie": "fanqienovel", "番茄": "fanqienovel",
+    "keep": "keep", "baimiao": "baimiao", "白描": "baimiao",
+    "duolingo": "duolingo", "多邻国": "duolingo", "notion": "notion",
+    "coolapk": "coolapk", "酷安": "coolapk", "hupu": "hupu", "虎扑": "hupu",
+    "nga": "nga", "tieba": "tieba", "贴吧": "tieba",
+    "chelaile": "chelaile", "车来了": "chelaile",
+    "qichezhijia": "autohome", "autohome": "autohome", "汽车之家": "autohome",
+    "dongchedi": "dongchedi", "懂车帝": "dongchedi",
+    "mafengwo": "mafengwo", "马蜂窝": "mafengwo",
+    "xianyu": "xianyu", "闲鱼": "xianyu", "goofish": "xianyu",
+    "smzdm": "smzdm", "什么值得买": "smzdm",
+    "fliggy": "fliggy", "飞猪": "fliggy",
+    "feishu": "feishu", "飞书": "feishu", "dingtalk": "dingtalk", "钉钉": "dingtalk",
+    "qq": "qq", "qqbrowser": "qqbrowser", "qqmail": "qqmail",
+    "moji": "mojiweather", "墨迹": "mojiweather",
+    "buka": "buka", "manhua": "bilibilicomics",
+    "v2ex": "v2ex", "github": "github", "openai": "openai", "chatgpt": "openai",
+    "claude": "claude", "gemini": "gemini",
+    "blockads": "adblock", "appad": "adblock", "admodule": "adblock",
+    "ippure": "ip", "devloopback": "boxjs", "pluginhub": "loon",
+}
+
+
+DIRECT_ICONS = {
+    "kandonfang": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/21/93/21/2193219b-a52d-6773-95b3-c05bf1ca6337/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/100x100bb.jpg",
+    "mjtv": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/d0/e9/8e/d0e98e54-6585-4afc-9fcd-c2057eb404c3/AppIcon-0-0-1x_U007emarketing-0-6-0-85-220.png/100x100bb.jpg",
+    "mgsp": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/7b/93/17/7b9317a0-7c29-3417-fe53-2a40ab9256d6/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/100x100bb.jpg",
+    "lanjiyin": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/08/99/cb/0899cbb5-b8cd-391d-adcd-3215ed88aec7/AppIcon-0-0-1x_U007emarketing-0-8-0-sRGB-85-220.png/100x100bb.jpg",
+    "klx": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/5b/6a/7f/5b6a7fc1-ec3e-ea16-1377-b0555920c0c0/AppIcon-0-0-1x_U007epad-0-9-0-85-220.png/100x100bb.jpg",
+    "kd": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/5d/2e/8e/5d2e8e19-e2ec-3bda-b13a-0e35fd021405/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/100x100bb.jpg",
+}
+
+
+def parse_script_header(filepath: str) -> tuple:
+    """Extract readable Chinese/English title & desc from WeiGiegie / chxm1023 JS header comments."""
+    title, desc = "", ""
+    try:
+        with open(filepath, "r", encoding="utf-8", errors="ignore") as f:
+            head_lines = f.read().splitlines()[:25]
+        for line in head_lines:
+            s = line.strip().lstrip("/*#").strip()
+            for prefix in ("项目名称：", "项目名称:", "应用名称：", "应用名称:", "脚本名称：", "脚本名称:", "#!name=", "name="):
+                if s.startswith(prefix) and not title:
+                    val = s[len(prefix):].strip().strip("[]【】")
+                    if val and len(val) <= 48:
+                        title = val
+            for prefix in ("脚本功能：", "脚本功能:", "#!desc=", "desc="):
+                if s.startswith(prefix) and not desc:
+                    val = s[len(prefix):].strip()
+                    if val:
+                        desc = val[:80]
+        if not title and desc:
+            # Use leading segment of 脚本功能 as clean title
+            seg = re.split(r'[，,。；;（(\s]+', desc)[0].strip()
+            if 2 <= len(seg) <= 28:
+                title = seg
+    except Exception:
+        pass
+    return title, desc
+
+
+def norm_icon_key(s: str) -> str:
+    return re.sub(r'[^a-z0-9\u4e00-\u9fff]+', '', (s or "").lower())
+
+
+def build_icon_index() -> dict:
+    """
+    Build {normalized_key: raw_icon_url} from top open-source App icon repositories.
+    Priority: fmz200 icons/apps -> luestr/IconResource (120px then 1024px) -> Orz-3/mini Color.
+    """
+    index = {}
+
+    def add(key: str, url: str):
+        k = norm_icon_key(key)
+        if k and k not in index:
+            index[k] = url
+
+    sources = [
+        ("fmz200/wool_scripts", "main", ["icons/apps/", "icons/bank/"]),
+        ("luestr/IconResource", "main", ["App_icon/120px/", "Other_icon/120px/", "Website_icon/120px/", "App_icon/1024px/"]),
+        ("Orz-3/mini", "master", ["Color/"]),
+    ]
+    for repo, branch, prefixes in sources:
+        try:
+            paths = fetch_tree(repo, branch)
+        except Exception as e:
+            print(f"[WARN] icon index {repo} failed: {e}")
+            continue
+        # Respect prefix priority order
+        for pref in prefixes:
+            for p in paths:
+                if not p.startswith(pref):
+                    continue
+                if not p.lower().endswith((".png", ".jpg", ".webp")):
+                    continue
+                stem = os.path.splitext(os.path.basename(p))[0]
+                url = f"https://raw.githubusercontent.com/{repo}/{branch}/{p}"
+                add(stem, url)
+    print(f"[ICON-INDEX] loaded {len(index)} unique icon keys")
+    return index
+
+
+def resolve_icon(item: dict, icon_index: dict) -> str:
+    # 1. Keep valid explicit icon from plugin metadata or direct curated icon
+    if item.get("icon"):
+        return item["icon"]
+    fn_key = norm_icon_key((item.get("primary") or {}).get("filename", ""))
+    if fn_key in DIRECT_ICONS:
+        return DIRECT_ICONS[fn_key]
+
+    raw_candidates = []
+    if item.get("primary") and item["primary"].get("filename"):
+        raw_candidates.append(item["primary"]["filename"])
+    if item.get("name"):
+        raw_candidates.append(item["name"])
+
+    # Clean suffixes like _remove_ads, Ads, Pro, VIP, Task, Unlock, Crack
+    strip_re = re.compile(
+        r'(?:_?remove_?ads|adblock|ads|ad|vip|pro|unlock|crack|task|module|plugin|rewrite|script|lite|hd|beta|v\d+|去广告|解锁|会员|签到|净化|增强|破解|脚本)+$',
+        re.IGNORECASE,
+    )
+
+    keys_to_try = []
+    for cand in raw_candidates:
+        nk = norm_icon_key(cand)
+        if nk:
+            keys_to_try.append(nk)
+            if nk in ICON_ALIASES:
+                keys_to_try.append(ICON_ALIASES[nk])
+        # Stripped version
+        stripped = strip_re.sub("", cand.strip())
+        sk = norm_icon_key(stripped)
+        if sk and sk != nk:
+            keys_to_try.append(sk)
+            if sk in ICON_ALIASES:
+                keys_to_try.append(ICON_ALIASES[sk])
+        # Split tokens (Chinese & English)
+        for tok in re.split(r'[\s_\-\.\/\(\)（）]+', cand):
+            tk = norm_icon_key(tok)
+            if len(tk) >= 2:
+                if tk in ICON_ALIASES:
+                    keys_to_try.append(ICON_ALIASES[tk])
+                keys_to_try.append(tk)
+
+    # Check alias substring hits for Chinese app names inside name/desc
+    hay = f"{item.get('name', '')} {item.get('primary', {}).get('filename', '')}".lower()
+    for alias, target in ICON_ALIASES.items():
+        if len(alias) >= 2 and alias in hay:
+            keys_to_try.append(target)
+
+    # Exact match in icon_index
+    for k in keys_to_try:
+        if k in icon_index:
+            return icon_index[k]
+
+    return ""
 
 
 def prettify_stem(stem: str) -> str:
@@ -317,7 +531,7 @@ def collect_self_hosted_plugins() -> list:
                 continue
             stem = os.path.splitext(fn)[0]
             key = stem.lower()
-            n, d, c = parse_local_meta(os.path.join(loon_dir, fn))
+            n, d, c, ic = parse_local_meta(os.path.join(loon_dir, fn))
             if is_nsfw(f"{fn} {n} {d} {c}"):
                 continue
             it = ensure(key)
@@ -325,6 +539,8 @@ def collect_self_hosted_plugins() -> list:
                 it["name"] = n or prettify_stem(stem)
             if not it["desc"] and d:
                 it["desc"] = d
+            if not it.get("icon") and ic:
+                it["icon"] = ic
             url = f"{REPO_RAW}/plugins/loon/{fn}"
             it["native"]["loon"] = url
             if not it["primary"]:
@@ -337,7 +553,7 @@ def collect_self_hosted_plugins() -> list:
                 continue
             stem = os.path.splitext(fn)[0]
             key = stem.lower()
-            n, d, c = parse_local_meta(os.path.join(sr_dir, fn))
+            n, d, c, ic = parse_local_meta(os.path.join(sr_dir, fn))
             if is_nsfw(f"{fn} {n} {d} {c}"):
                 continue
             it = ensure(key)
@@ -345,6 +561,8 @@ def collect_self_hosted_plugins() -> list:
                 it["name"] = n or prettify_stem(stem)
             if not it["desc"] and d:
                 it["desc"] = d
+            if not it.get("icon") and ic:
+                it["icon"] = ic
             url = f"{REPO_RAW}/plugins/shadowrocket/{fn}"
             it["native"]["shadowrocket"] = url
             it["native"]["surge"] = url
@@ -397,14 +615,19 @@ def collect_local_vendor_weigiegie() -> list:
     for fn in sorted(os.listdir(wg_root), key=str.lower):
         if not fn.lower().endswith(".js") or is_nsfw(fn):
             continue
+        fp = os.path.join(wg_root, fn)
+        title, desc = parse_script_header(fp)
+        if is_nsfw(f"{title} {desc}"):
+            continue
         stem = os.path.splitext(fn)[0]
         raw_url = f"{REPO_RAW}/vendors/WeiGiegie/{fn}"
+        display = title or prettify_stem(stem)
         items.append({
             "id": f"wg-{stem.lower()}",
-            "name": prettify_stem(stem),
-            "desc": f"WeiGiegie 重写脚本（{fn}，本地自托管防删库）",
+            "name": display,
+            "desc": desc or f"WeiGiegie 重写脚本（{fn}，本地自托管防删库）",
             "source": "WeiGiegie",
-            "category": infer_category(stem, fn, "应用解锁"),
+            "category": infer_category(f"{display} {desc}", fn, "应用解锁"),
             "hosted": True,
             "native": {"qx": raw_url},
             "primary": {"type": "qx-rewrite", "url": raw_url, "filename": stem},
@@ -417,16 +640,21 @@ def collect_local_vendor_chxm1023() -> list:
     rw_root = os.path.join(VENDORS_DIR, "chxm1023", "Rewrite")
     if os.path.isdir(rw_root):
         for fn in sorted(os.listdir(rw_root), key=str.lower):
-            if not fn.lower().endswith(".js") or is_nsfw(fn):
+            fp = os.path.join(rw_root, fn)
+            if os.path.isdir(fp) or not fn.lower().endswith(".js") or is_nsfw(fn):
+                continue
+            title, desc = parse_script_header(fp)
+            if is_nsfw(f"{title} {desc}"):
                 continue
             stem = os.path.splitext(fn)[0]
             raw_url = f"{REPO_RAW}/vendors/chxm1023/Rewrite/{fn}"
+            display = title or prettify_stem(stem)
             items.append({
                 "id": f"chxm-{stem.lower()}",
-                "name": prettify_stem(stem),
-                "desc": f"chxm1023 应用解锁（{fn}，本地自托管防删库）",
+                "name": display,
+                "desc": desc or f"chxm1023 应用解锁（{fn}，本地自托管防删库）",
                 "source": "chxm1023",
-                "category": infer_category(stem, fn, "应用解锁"),
+                "category": infer_category(f"{display} {desc}", fn, "应用解锁"),
                 "hosted": True,
                 "native": {"qx": raw_url},
                 "primary": {"type": "qx-rewrite", "url": raw_url, "filename": stem},
@@ -437,12 +665,16 @@ def collect_local_vendor_chxm1023() -> list:
             full = os.path.join(ad_root, fn)
             if os.path.isdir(full) or not fn.lower().endswith((".conf", ".js")) or is_nsfw(fn):
                 continue
+            title, desc = parse_script_header(full)
+            if is_nsfw(f"{title} {desc}"):
+                continue
             stem = os.path.splitext(fn)[0]
             raw_url = f"{REPO_RAW}/vendors/chxm1023/Advertising/{fn}"
+            display = f"{title} (去广告)" if title else f"{prettify_stem(stem)} (去广告)"
             items.append({
                 "id": f"chxm-ad-{stem.lower()}",
-                "name": f"{prettify_stem(stem)} (去广告)",
-                "desc": f"chxm1023 去广告规则（{fn}，本地自托管防删库）",
+                "name": display,
+                "desc": desc or f"chxm1023 去广告规则（{fn}，本地自托管防删库）",
                 "source": "chxm1023",
                 "category": "去广告",
                 "hosted": True,
@@ -626,9 +858,15 @@ def main():
         except Exception as e:
             print(f"[WARN] {label} failed: {e}")
 
+    icon_index = build_icon_index()
+    icon_matched = 0
     source_counts = {}
     hosted_count = 0
     for it in all_items:
+        ic = resolve_icon(it, icon_index)
+        if ic:
+            it["icon"] = ic
+            icon_matched += 1
         s = it["source"]
         source_counts[s] = source_counts.get(s, 0) + 1
         if it.get("hosted"):
@@ -638,6 +876,7 @@ def main():
         "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "total": len(all_items),
         "hostedTotal": hosted_count,
+        "iconMatched": icon_matched,
         "sources": source_counts,
         "items": all_items,
     }
@@ -649,7 +888,7 @@ def main():
         json.dump(catalog, f, ensure_ascii=False, separators=(",", ":"))
 
     write_readme(self_items, source_counts, hosted_count, len(all_items))
-    print(f"DONE: total={len(all_items)}, hosted={hosted_count}, sources={source_counts}, catalog_bytes={os.path.getsize(out_json)}")
+    print(f"DONE: total={len(all_items)}, hosted={hosted_count}, icon_matched={icon_matched}/{len(all_items)}, sources={source_counts}, catalog_bytes={os.path.getsize(out_json)}")
 
 
 if __name__ == "__main__":

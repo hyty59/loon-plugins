@@ -1,0 +1,21 @@
+{
+  "extraInfoMap": {},
+  "model": {
+    "ticket": "1798344002313isign",
+    "uid": 3271028,
+    "registerTime": 1798344000926,
+    "vipExpiration": "",
+    "vipLevel": 0,
+    "vip": false,
+    "vipValid": false
+  },
+  "resultMsg": "操作成功！",
+  "success": true,
+  "resultCode": "SUCCESS",
+  "resultId": null,
+  "redirectUrl": null,
+  "resultCodeBean": "SUCCESS",
+  "pickParams": {},
+  "upload_time": "2026-12-27T04:00:04.463Z",
+  "equipId": "44512b8bbfec4e53aed4166cc02a859e"
+}

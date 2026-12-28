@@ -1,0 +1,19 @@
+#!name=看东方
+#!desc=看东方去广告及 NBA / 电视剧视频解析（自包含备份版）
+#!author=ios151 (backup by hyty59)
+#!date=2026-12-27
+
+[Rewrite]
+# 首页弹窗广告
+^https:\/\/bp-api\.bestv\.cn\/cms\/api\/advertise\/project\/advertise\/popup\/scene$ reject
+# 开屏广告（清除缓存）
+^https:\/\/bp-api\.bestv\.cn\/cms\/api\/free\/open\/advertisingV2 reject
+
+[Script]
+# NBA视频和电视剧
+http-response ^https:\/\/bp-api\.bestv\.(?:com\.cn|cn)\/cms\/api\/(live\/studio\/id\/v8|c\/player\/common) script-path=https://raw.githubusercontent.com/hyty59/loon-plugins/main/plugins/scripts/KDF/video-parser.js, requires-body=true, timeout=60, tag=看东方视频解析
+# HTML页面
+http-response ^https?:\/\/360\.com\/(?:video|nba\.m3u|dianshi\.m3u)$ script-path=https://raw.githubusercontent.com/hyty59/loon-plugins/main/plugins/scripts/KDF/video-parser.js, requires-body=true, timeout=60, tag=看东方HTML页面
+
+[MitM]
+hostname = 360.com, bp-api.bestv.com.cn, bp-api.bestv.cn

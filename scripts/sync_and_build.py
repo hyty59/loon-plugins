@@ -36,7 +36,9 @@ VENDORS_DIR = os.path.join(ROOT_DIR, "vendors")
 NSFW_TOKEN_RE = re.compile(
     r'(?:^|[^a-z0-9])(?:'
     r'18\+|18comic|18pcs|18top|1808|91porn|91anwang|91tv|9169|91fenglou|fenglou|'
-    r'av|jav|javdb|javhd|insav|mmav|porn|porntube|xvideos|xv|nsfw|adult|'
+    r'av|jav|javdb|javhd|javbus|javlibrary|supjav|netflav|insav|mmav|'
+    r'porn|pornhub|porntube|youporn|redtube|xvideos|xhamster|xnxx|spankbang|eporner|'
+    r'xv|nsfw|adult|rule34|brazzers|'
     r'hentai|nhentai|ehentai|hanime|missav|jable|haijiao|luolita|mdsq|ydm|ydm2|'
     r'qishe|qiyoushe|qiyoushequ|fi11|hvvj0|xjh51|tlsm|hanxiucao|6lpu5|huangdou|'
     r'huangguo|huanyu|jtsp|jvid|lsp|mjgs|tangtoutiao|taoluyingshi|toplt|zimuquan|'
@@ -170,6 +172,8 @@ def sync_ddgksf2013(cache_dir: str = ""):
         if not rel.lower().endswith(".conf") or is_nsfw(rel):
             continue
         txt = data.decode("utf-8", errors="replace")
+        if is_nsfw("\n".join(txt.splitlines()[:25])):
+            continue
         txt = re_sc.sub(f"{REPO_RAW}/vendors/ddgksf2013/Scripts/", txt)
         txt = re_rw.sub(f"{REPO_RAW}/vendors/ddgksf2013/Rewrite/", txt)
         out[f"Rewrite/{rel}"] = txt
@@ -178,6 +182,8 @@ def sync_ddgksf2013(cache_dir: str = ""):
         if not rel.lower().endswith((".js", ".json", ".conf", ".snippet")) or is_nsfw(rel):
             continue
         txt = data.decode("utf-8", errors="replace")
+        if is_nsfw("\n".join(txt.splitlines()[:25])):
+            continue
         txt = re_sc.sub(f"{REPO_RAW}/vendors/ddgksf2013/Scripts/", txt)
         txt = re_rw.sub(f"{REPO_RAW}/vendors/ddgksf2013/Rewrite/", txt)
         out[f"Scripts/{rel}"] = txt
